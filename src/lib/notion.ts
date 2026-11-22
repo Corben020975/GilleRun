@@ -252,3 +252,95 @@ export async function recentNotionSessions(limit = 10): Promise<string[]> {
     return `- ${parts.join(', ')}`
   })
 }
+
+/* ——— Training base : la bibliothèque d'entraînements favoris ——— */
+
+export interface LibraryItem {
+  id: string
+  title: string
+  type?: string
+  tags: string[]
+  intensity?: string
+  durationMin?: number
+  /** Tout le texte utile (reps, notes…) */
+  detail: string
+}
+
+const LIB_CACHE = 'arena51.library'
+
+type NotionProp = Record<string, unknown> & { type: string }
+
+function plain(v: NotionProp): string {
+  const arr = (v[v.type] as { plain_text: string }[] | undefined) ?? []
+  return arr.map((t) => t.plain_text).join('')
+}
+
+function toItem(page: { id: string; properties: Record<string, NotionProp> }): LibraryItem {
+  const item: LibraryItem = { id: page.id, title: '', tags: [], detail: '' }
+  const details: string[] = []
+  for (const [name, v] of Object.entries(page.properties)) {
+    if (v.type === 'title') item.title = plain(v)
+    else if (v.type === 'select' && v.select) {
+      const val = (v.select as { name: string }).name
+      if (/type|modal/i.test(name)) item.type = val
+      else if (/intens/i.test(name)) item.intensity = val
+    } else if (v.type === 'multi_select') {
+      item.tags.push(...((v.multi_select as { name: string }[]) ?? []).map((o) => o.name))
+    } else if (v.type === 'number' && v.number != null && /dur/i.test(name)) {
+      item.durationMin = v.number as number
+    } else if (v.type === 'rich_text') {
+      const t = plain(v).trim()
+      if (t) details.push(t)
+    }
+  }
+  item.detail = details.join('\n')
+  return item
+}
+
+/** Charge toute la Training base (avec cache local d'un jour) */
+export async function listLibrary(force = false): Promise<LibraryItem[]> {
+  if (!force) {
+    try {
+      const c = JSON.parse(localStorage.getItem(LIB_CACHE) || 'null') as { at: number; items: LibraryItem[] } | null
+      if (c && Date.now() - c.at < 864e5) return c.items
+    } catch {
+      /* cache illisible : on recharge */
+    }
+  }
+  const dbId = notionPageId(getSettings().libraryUrl)
+  if (!dbId) throw new Error('Lien de la Training base invalide.')
+  const items: LibraryItem[] = []
+  let cursor: string | undefined
+  try {
+    do {
+      const res = await rawCall(`/databases/${dbId}/query`, 'POST', {
+        page_size: 100,
+        start_cursor: cursor,
+      })
+      for (const p of (res.results as { id: string; properties: Record<string, NotionProp> }[]) ?? []) {
+        items.push(toItem(p))
+      }
+      cursor = res.has_more ? String(res.next_cursor) : undefined
+    } while (cursor)
+  } catch (e) {
+    const status = (e as { status?: number }).status
+    if (status === 401) throw new Error('Jeton Notion invalide. Vérifie-le dans les réglages.')
+    if (status === 404 || status === 400)
+      throw new Error('Training base introuvable : dans Notion, page Vie perso › ••• › Connexions › ajoute ton intégration.')
+    throw e
+  }
+  try {
+    localStorage.setItem(LIB_CACHE, JSON.stringify({ at: Date.now(), items }))
+  } catch {
+    /* pas grave */
+  }
+  return items
+}
+
+/** Une ligne courte par entraînement, pour le catalogue envoyé à Claude */
+export function libraryLine(i: LibraryItem): string {
+  const meta = [i.type, i.tags.join(', '), i.durationMin ? `${i.durationMin} min` : null, i.intensity]
+    .filter(Boolean)
+    .join(' ; ')
+  return `- ${i.title}${meta ? ` [${meta}]` : ''}`
+}

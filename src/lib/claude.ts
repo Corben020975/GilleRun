@@ -1,8 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { parseCoachPayload } from './parseSession'
 import { getLogs } from './storage'
-import { recentNotionSessions } from './notion'
-import { getSettings, notionConfigured } from './settings'
+import { libraryLine, listLibrary, recentNotionSessions, type LibraryItem } from './notion'
+import { getSettings, libraryConfigured, notionConfigured } from './settings'
 import type { Session } from '../types/session'
 
 /*
@@ -71,7 +71,11 @@ Règles :
 - restSec = repos après l'exercice (0 si on enchaîne).
 - notes d'exercice : un rappel technique de 6 mots maximum, sinon rien.
 - Titre court (5 mots max), en français. notes de séance : une phrase.
-- Volume réaliste pour la durée demandée. Échauffement intégré si la séance dépasse 20 min.`
+- Volume réaliste pour la durée demandée. Échauffement intégré si la séance dépasse 20 min.
+- Si une « Training base » (ses entraînements favoris) est fournie : pars en priorité de ces entraînements,
+  adapte-les à la demande et au matériel, et cite le nom de l'entraînement repris dans les notes de séance.
+- Si une séance source est fournie : retranscris-la fidèlement (mêmes exercices, reps, tours, repos),
+  en adaptant seulement les charges au matériel disponible.`
 
 /** Historique : la base Notion si elle est branchée, sinon les séances de l'app */
 async function recentHistory(): Promise<string> {
@@ -102,6 +106,22 @@ function localHistory(): string {
     .join('\n')
 }
 
+async function buildPrompt(profile: string, request: string, source?: LibraryItem): Promise<string> {
+  const parts = [`Profil :\n${profile}`, `Dernières séances :\n${await recentHistory()}`]
+  if (source) {
+    parts.push(
+      `Séance source (Training base) à retranscrire :\n${source.title}` +
+        (source.durationMin ? ` — ${source.durationMin} min` : '') +
+        (source.detail ? `\n${source.detail}` : ''),
+    )
+  } else {
+    const cat = await libraryCatalogue()
+    if (cat) parts.push(`Training base (entraînements favoris) :\n${cat}`)
+  }
+  parts.push(`Demande : ${request}`)
+  return parts.join('\n\n')
+}
+
 /** Complète les champs manquants pour que le player ne casse pas */
 function normalize(raw: Record<string, unknown>) {
   const structure = (raw.structure as Record<string, unknown>[]).map((seg) => ({
@@ -114,7 +134,23 @@ function normalize(raw: Record<string, unknown>) {
   return { ...raw, structure }
 }
 
-export async function generateSession(request: string): Promise<Session> {
+/** Catalogue de la Training base (titres + tags), si elle est branchée */
+async function libraryCatalogue(): Promise<string | null> {
+  if (!libraryConfigured()) return null
+  try {
+    const items = await listLibrary()
+    return items.length ? items.map(libraryLine).join('\n') : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Génère une séance.
+ * - request : la demande libre (« 30 min KB… »)
+ * - source : un entraînement choisi dans la Training base, à transformer en séance
+ */
+export async function generateSession(request: string, source?: LibraryItem): Promise<Session> {
   const { claudeKey, profile } = getSettings()
   if (!claudeKey.trim()) throw new Error('Ajoute ta clé API Claude dans les réglages.')
 
@@ -135,7 +171,7 @@ export async function generateSession(request: string): Promise<Session> {
       messages: [
         {
           role: 'user',
-          content: `Profil :\n${profile}\n\nDernières séances :\n${await recentHistory()}\n\nDemande : ${request}`,
+          content: await buildPrompt(profile, request, source),
         },
       ],
     })

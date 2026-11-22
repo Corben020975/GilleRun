@@ -12,6 +12,8 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
   }
 
   function save() {
+    // Nouvelle Training base → on vide le cache local
+    if (s.libraryUrl !== getSettings().libraryUrl) localStorage.removeItem('arena51.library')
     // Nouvelle page Notion → on oublie l'ancienne base
     const pageChanged = s.notionPage !== getSettings().notionPage
     saveSettings({ ...s, notionDbId: pageChanged ? '' : s.notionDbId })
@@ -72,6 +74,14 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
           />
         </label>
         {!pageOk && <p className="error-text">Ce lien ne ressemble pas à un lien Notion.</p>}
+        <label className="field">
+          <span>Lien de ta Training base (entraînements favoris)</span>
+          <input
+            value={s.libraryUrl}
+            onChange={(e) => set('libraryUrl', e.target.value)}
+            placeholder="https://www.notion.so/…"
+          />
+        </label>
         <ol className="hint steps">
           <li>notion.so/my-integrations › Nouvelle intégration › copie le jeton.</li>
           <li>Dans Notion, ouvre ta base de séances › ••• › Connexions › ajoute l’intégration.</li>

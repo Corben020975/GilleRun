@@ -6,6 +6,8 @@ export interface Settings {
   notionPage: string
   /** Base Notion créée par l'app au premier envoi */
   notionDbId: string
+  /** Lien de la base « Training base » (entraînements favoris) */
+  libraryUrl: string
   profile: string
 }
 
@@ -27,6 +29,7 @@ export function getSettings(): Settings {
     notionToken: stored.notionToken ?? '',
     notionPage: stored.notionPage ?? '',
     notionDbId: stored.notionDbId ?? '',
+    libraryUrl: stored.libraryUrl ?? '',
     profile: stored.profile ?? DEFAULT_PROFILE,
   }
 }
@@ -35,6 +38,10 @@ export function saveSettings(patch: Partial<Settings>): Settings {
   const next = { ...getSettings(), ...patch }
   localStorage.setItem(KEY, JSON.stringify(next))
   return next
+}
+
+export function libraryConfigured(s = getSettings()): boolean {
+  return Boolean(s.notionToken.trim() && s.libraryUrl.trim())
 }
 
 export function notionConfigured(s = getSettings()): boolean {

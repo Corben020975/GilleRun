@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { generateSession } from '../lib/claude'
 import { COACH_PRESETS, parseCoachPayload } from '../lib/parseSession'
-import { getSettings } from '../lib/settings'
+import type { LibraryItem } from '../lib/notion'
+import { getSettings, libraryConfigured } from '../lib/settings'
+import { LibraryPicker } from './LibraryPicker'
 import type { Session } from '../types/session'
 
 const IDEAS = [
@@ -27,6 +29,22 @@ export function ImportPanel({
   const [generating, setGenerating] = useState(false)
   const [raw, setRaw] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [showLibrary, setShowLibrary] = useState(false)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const hasLibrary = libraryConfigured()
+
+  /** Entraînement choisi dans la Training base → Claude le transforme en séance */
+  async function pick(item: LibraryItem) {
+    setBusyId(item.id)
+    setError(null)
+    try {
+      onImported(await generateSession('Retranscris cette séance pour aujourd’hui.', item))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Transformation impossible.')
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   async function generate() {
     setGenerating(true)
@@ -106,6 +124,24 @@ export function ImportPanel({
         )}
       </div>
       {error && <p className="error-text">{error}</p>}
+
+      <p className="section-label">Ma Training base</p>
+      {!hasLibrary || !hasKey ? (
+        <div className="panel">
+          <p className="hint" style={{ marginTop: 0 }}>
+            Ajoute ton jeton Notion, le lien de ta Training base et ta clé Claude dans les réglages.
+          </p>
+          <button type="button" className="btn btn-block" onClick={onSettings}>
+            Ouvrir les réglages
+          </button>
+        </div>
+      ) : showLibrary ? (
+        <LibraryPicker onPick={(i) => void pick(i)} busyId={busyId} />
+      ) : (
+        <button type="button" className="btn btn-block btn-xl" onClick={() => setShowLibrary(true)}>
+          Choisir dans ma Training base
+        </button>
+      )}
 
       <p className="section-label">Modèles prêts</p>
       <div className="session-list" style={{ marginBottom: 16 }}>
