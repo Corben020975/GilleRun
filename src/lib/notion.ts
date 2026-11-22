@@ -190,9 +190,35 @@ function buildChildren(session: Session | undefined) {
   return blocks.slice(0, 100)
 }
 
+/**
+ * Met à la corbeille les fiches « prévues » du même jour (sans durée),
+ * remplacées par la séance réellement faite. Récupérables dans la corbeille Notion.
+ */
+async function trashPlannedSameDay(dbId: string, schema: Schema, log: SessionLog) {
+  const date = findProp(schema, 'date', /date/i) ?? findProp(schema, 'date')
+  const dur = findProp(schema, 'number', /dur/i)
+  if (!date || !dur) return
+  const res = await call(`/databases/${dbId}/query`, 'POST', {
+    filter: {
+      and: [
+        { property: date, date: { equals: localDate(log.finishedAt) } },
+        { property: dur, number: { is_empty: true } },
+      ],
+    },
+  })
+  for (const p of (res.results as { id: string }[]) ?? []) {
+    await call(`/pages/${p.id}`, 'PATCH', { archived: true })
+  }
+}
+
 /** Envoie une séance terminée ; renvoie l'id de la page Notion créée */
 export async function pushLogToNotion(log: SessionLog, session?: Session): Promise<string> {
   const { id, schema } = await resolveDatabase()
+  try {
+    await trashPlannedSameDay(id, schema, log)
+  } catch {
+    /* pas bloquant : au pire, la fiche prévue reste */
+  }
   const page = await call('/pages', 'POST', {
     parent: { database_id: id },
     properties: buildProperties(log, session, schema),
