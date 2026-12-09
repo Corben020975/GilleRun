@@ -89,7 +89,7 @@ Renomme-le en **arena-51** dans GitHub → Settings → General → Repository n
 
 Fichier prêt à installer (sideload / sources inconnues) :
 
-- [`releases/Arena51-debug.apk`](./releases/Arena51-debug.apk)
+- [`releases/Arena51.apk`](./releases/Arena51.apk)
 
 Build local :
 
