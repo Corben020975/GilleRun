@@ -9,6 +9,8 @@ export interface Settings {
   /** Lien de la base « Training base » (entraînements favoris) */
   libraryUrl: string
   profile: string
+  /** Adresse de Fuel 51 (nutrition) pour y envoyer les séances */
+  fuelUrl: string
 }
 
 const KEY = 'arena51.settings'
@@ -31,6 +33,7 @@ export function getSettings(): Settings {
     notionDbId: stored.notionDbId ?? '',
     libraryUrl: stored.libraryUrl ?? '',
     profile: stored.profile ?? DEFAULT_PROFILE,
+    fuelUrl: stored.fuelUrl ?? '',
   }
 }
 

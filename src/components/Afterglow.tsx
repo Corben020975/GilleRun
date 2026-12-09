@@ -2,6 +2,7 @@ import { Share } from '@capacitor/share'
 import { useState } from 'react'
 import type { Session, SessionLog } from '../types/session'
 import { formatMs } from '../lib/format'
+import { sendLogToFuel } from '../lib/fuel'
 import { pushLogToNotion } from '../lib/notion'
 import { notionConfigured } from '../lib/settings'
 import { exportLogForCoach, updateLog } from '../lib/storage'
@@ -51,6 +52,15 @@ export function Afterglow({
     } catch {
       await navigator.clipboard.writeText(text)
       setStatus('Copié')
+    }
+  }
+
+  async function sendToFuel() {
+    const current = savedLog ?? { ...log, rpe: rpe ?? undefined, note: note.trim() || undefined }
+    try {
+      await sendLogToFuel(current)
+    } catch {
+      setStatus('Impossible d’ouvrir Fuel 51')
     }
   }
 
@@ -121,6 +131,9 @@ export function Afterglow({
           </button>
         )}
         {status && <p className="hint">{status}</p>}
+        <button type="button" className="btn btn-ghost btn-block" onClick={() => void sendToFuel()}>
+          Envoyer à Fuel 51 (nutrition)
+        </button>
         <button type="button" className="btn btn-ghost btn-block" onClick={() => void shareForCoach()}>
           Envoyer le résumé à Coach 51
         </button>
