@@ -132,7 +132,7 @@ export function Afterglow({
         )}
         {status && <p className="hint">{status}</p>}
         <button type="button" className="btn btn-ghost btn-block" onClick={() => void sendToFuel()}>
-          Envoyer à Fuel 51 (nutrition)
+          Envoyer à Fuel 51
         </button>
         <button type="button" className="btn btn-ghost btn-block" onClick={() => void shareForCoach()}>
           Envoyer le résumé à Coach 51

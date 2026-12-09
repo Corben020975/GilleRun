@@ -91,7 +91,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
         </ol>
       </div>
 
-      <p className="section-label">Fuel 51 — nutrition</p>
+      <p className="section-label">Fuel 51</p>
       <div className="panel">
         <label className="field">
           <span>Adresse de Fuel 51</span>
@@ -104,8 +104,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
           />
         </label>
         <p className="hint">
-          En fin de séance, « Envoyer à Fuel 51 » ouvre l’app nutrition avec la séance pré-remplie
-          (durée, ressenti) : tu confirmes là-bas. Laisse vide pour l’adresse par défaut.
+          Le bouton « Envoyer à Fuel 51 » ouvre la séance dans Fuel 51. Vide = adresse par défaut.
         </p>
       </div>
 
