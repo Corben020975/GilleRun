@@ -40,7 +40,7 @@ export type ExerciseSeries = {
   volumeUnit: 'kg' | 'reps' | 's'
 }
 
-const keyOf = (name: string) =>
+export const keyOf = (name: string) =>
   name
     .toLowerCase()
     .normalize('NFD')

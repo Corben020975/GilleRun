@@ -2,6 +2,11 @@ import { App as CapApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useMemo, useState } from 'react'
 import { autoBackup } from './lib/backup'
+import { autoSyncNotion } from './lib/autosync'
+import { newRecords } from './lib/records'
+import { scheduleReminder } from './lib/reminders'
+import { updateWidget } from './lib/widget'
+import { Onboarding, needsOnboarding } from './components/Onboarding'
 import { generateSession } from './lib/claude'
 import { dailyRequest, readFuelLink } from './lib/daily'
 import { checkUpdate, type UpdateInfo } from './lib/update'
@@ -18,6 +23,7 @@ import {
   getGhost,
   getInbox,
   getLastGhost,
+  getLogs,
   removeSessionFromInbox,
   saveGhostsFromRun,
   saveLog,
@@ -32,13 +38,14 @@ type Screen =
   | { name: 'history' }
   | { name: 'settings'; back: 'inbox' | 'import' }
   | { name: 'player'; session: Session; resume?: PersistedPlayerState | null }
-  | { name: 'afterglow'; session: Session; log: SessionLog; ghostDeltaMs: number | null }
+  | { name: 'afterglow'; session: Session; log: SessionLog; ghostDeltaMs: number | null; records: string[] }
 
 export default function App() {
   const [sessions, setSessions] = useState<Session[]>(() => getInbox())
   const [activePlayer, setActivePlayer] = useState<PersistedPlayerState | null>(() => getActivePlayer())
   const [screen, setScreen] = useState<Screen>({ name: 'inbox' })
   const [update, setUpdate] = useState<UpdateInfo | null>(null)
+  const [onboarding, setOnboarding] = useState(needsOnboarding)
   const [daily, setDaily] = useState<{ busy: boolean; error: string | null; fuelTick: number }>({
     busy: false,
     error: null,
@@ -47,7 +54,13 @@ export default function App() {
 
   // Démarrage : sauvegarde du jour, mise à jour disponible, lien envoyé par Fuel 51
   useEffect(() => {
-    void autoBackup()
+    const refresh = () => {
+      void autoBackup()
+      void autoSyncNotion()
+      void scheduleReminder()
+      void updateWidget()
+    }
+    refresh()
     void checkUpdate('arena', __BUILD__).then(setUpdate)
     if (!Capacitor.isNativePlatform()) return
     const onLink = (url: string | undefined) => {
@@ -58,7 +71,7 @@ export default function App() {
     }
     void CapApp.getLaunchUrl().then((l) => onLink(l?.url))
     const opened = CapApp.addListener('appUrlOpen', ({ url }) => onLink(url))
-    const resumed = CapApp.addListener('resume', () => void autoBackup())
+    const resumed = CapApp.addListener('resume', refresh)
     return () => {
       void opened.then((h) => h.remove())
       void resumed.then((h) => h.remove())
@@ -140,7 +153,10 @@ export default function App() {
       amrapRounds: payload.amrapRounds,
       exercises: exercisesDone(session, payload.blockLogs),
     }
+    const records = newRecords(log.exercises ?? [], getLogs(), getInbox())
     saveLog(log)
+    void scheduleReminder()
+    void updateWidget()
     saveGhostsFromRun(
       {
         sessionId: session.id,
@@ -155,11 +171,18 @@ export default function App() {
     setActivePlayer(null)
     const newBest = getGhost(session.id)
     const ghostDeltaMs = prevBest && newBest ? newBest.totalMs - prevBest.totalMs : null
-    setScreen({ name: 'afterglow', session, log, ghostDeltaMs })
+    setScreen({ name: 'afterglow', session, log, ghostDeltaMs, records })
   }
 
+  if (onboarding)
+    return (
+      <div className="app-shell">
+        <Onboarding onDone={() => setOnboarding(false)} />
+      </div>
+    )
+
   return (
-    <div className="app-shell">
+    <div className="app-shell screen-enter" key={screen.name}>
       {screen.name === 'inbox' && (
         <Inbox
           sessions={sessions}
@@ -207,6 +230,7 @@ export default function App() {
           session={screen.session}
           log={screen.log}
           ghostDeltaMs={screen.ghostDeltaMs}
+          records={screen.records}
           onHome={() => {
             refreshInbox()
             setScreen({ name: 'inbox' })

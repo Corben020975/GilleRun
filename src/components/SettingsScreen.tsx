@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { useRef, useState } from 'react'
 import { importAll, lastBackupAt, writeBackup } from '../lib/backup'
+import { reminderOn, setReminder } from '../lib/reminders'
 import { DEFAULT_PROFILE, getSettings, saveSettings } from '../lib/settings'
 
 import { notionPageId } from '../lib/notion'
@@ -115,6 +116,8 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
       </button>
       <p className="hint">Les clés restent sur ce téléphone.</p>
 
+      {Capacitor.isNativePlatform() && <ReminderPanel />}
+
       <p className="section-label">Sauvegarde</p>
       <BackupPanel />
     </div>
@@ -172,5 +175,35 @@ function BackupPanel() {
       />
       {status && <p className="hint">{status}</p>}
     </div>
+  )
+}
+
+function ReminderPanel() {
+  const [on, setOn] = useState(reminderOn)
+  const [msg, setMsg] = useState('')
+  async function apply(next: boolean) {
+    const ok = await setReminder(next)
+    if (!ok) return setMsg('Notifications refusées dans les réglages Android.')
+    setOn(next)
+    setMsg('')
+  }
+  return (
+    <>
+      <p className="section-label">Rappel</p>
+      <div className="panel">
+        <p className="hint" style={{ marginTop: 0 }}>
+          Une notification à 18 h après trois jours sans séance.
+        </p>
+        <div className="chips">
+          <button type="button" className={`chip${on ? ' chip-on' : ''}`} onClick={() => void apply(true)}>
+            Activé
+          </button>
+          <button type="button" className={`chip${!on ? ' chip-on' : ''}`} onClick={() => void apply(false)}>
+            Désactivé
+          </button>
+        </div>
+        {msg && <p className="hint">{msg}</p>}
+      </div>
+    </>
   )
 }

@@ -5,6 +5,8 @@ import { shortSummary } from '../lib/describe'
 import { Browser } from '@capacitor/browser'
 import { fuelToday, recoveryLine } from '../lib/daily'
 import { getSettings } from '../lib/settings'
+import { weekStreak } from '../lib/records'
+import { getLogs } from '../lib/storage'
 import type { UpdateInfo } from '../lib/update'
 
 export function Inbox({
@@ -38,6 +40,7 @@ export function Inbox({
 }) {
   const hasKey = Boolean(getSettings().claudeKey.trim())
   const fuel = fuelToday()
+  const streak = weekStreak(getLogs())
   const resumeSession = activePlayer
     ? sessions.find((s) => s.id === activePlayer.sessionId)
     : null
@@ -46,7 +49,7 @@ export function Inbox({
     <div>
       <div className="brand-row">
         <div className="brand-mark">
-          <img src="/icon.jpg" alt="Arena 51" />
+          <img src="/icon.png" alt="Arena 51" />
         </div>
         <div className="brand-text">
           <h1>ARENA 51</h1>
@@ -97,6 +100,12 @@ export function Inbox({
         </div>
       )}
 
+      {streak > 1 && (
+        <p className="streak">
+          <strong>{streak}</strong> semaines d’affilée avec au moins une séance
+        </p>
+      )}
+
       <p className="section-label">Mes séances</p>
       <div className="session-list">
         {sessions.map((s) => {
@@ -131,7 +140,12 @@ export function Inbox({
             </div>
           )
         })}
-        {sessions.length === 0 && <p className="hint">Aucune séance. Crée-en une avec « + Nouvelle séance ».</p>}
+        {sessions.length === 0 && (
+          <div className="empty-state">
+            <strong>Aucune séance pour l’instant</strong>
+            Crée-en une avec « + Nouvelle séance » : en une phrase, depuis une photo ou ta Training base.
+          </div>
+        )}
       </div>
     </div>
   )

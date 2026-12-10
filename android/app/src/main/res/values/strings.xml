@@ -4,4 +4,5 @@
     <string name="title_activity_main">Arena 51</string>
     <string name="package_name">com.arena51.app</string>
     <string name="custom_url_scheme">com.arena51.app</string>
+    <string name="widget_description">Séance du jour et semaine d’entraînement</string>
 </resources>

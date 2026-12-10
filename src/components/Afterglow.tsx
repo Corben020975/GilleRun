@@ -2,7 +2,8 @@ import { Camera, CameraResultType, CameraSource } from '@capacitor/camera'
 import { Capacitor } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
-import { useState } from 'react'
+import { Haptics, NotificationType } from '@capacitor/haptics'
+import { useEffect, useState } from 'react'
 import type { Session, SessionLog } from '../types/session'
 import { formatMs } from '../lib/format'
 import { sendLogToFuel } from '../lib/fuel'
@@ -16,11 +17,13 @@ export function Afterglow({
   session,
   log,
   ghostDeltaMs,
+  records = [],
   onHome,
 }: {
   session: Session
   log: SessionLog
   ghostDeltaMs: number | null
+  records?: string[]
   onHome: () => void
 }) {
   const [rpe, setRpe] = useState<number | null>(log.rpe ?? null)
@@ -31,6 +34,11 @@ export function Afterglow({
   // Photo jointe au résumé : aperçu (data URL) + fichier en cache pour le partage
   const [photo, setPhoto] = useState<{ preview: string; uri: string } | null>(null)
   const drops = log.blockLogs.filter((b) => b.dropped).length
+
+  // Record battu : vibration de réussite
+  useEffect(() => {
+    if (records.length) void Haptics.notification({ type: NotificationType.Success }).catch(() => undefined)
+  }, [records.length])
 
   async function save() {
     setSaving(true)
@@ -120,6 +128,16 @@ export function Afterglow({
         <div className="phase-label">Séance terminée</div>
         <h2>BIEN JOUÉ</h2>
         <p style={{ color: 'var(--text-dim)', margin: 0 }}>{session.title}</p>
+        {records.length > 0 && (
+          <div className="records">
+            <div className="records-title">{records.length > 1 ? 'Nouveaux records' : 'Nouveau record'}</div>
+            {records.map((r) => (
+              <div key={r} className="record-line">
+                {r}
+              </div>
+            ))}
+          </div>
+        )}
         <div className="stat-grid">
           <div className="stat">
             <div className="val">{formatMs(log.totalMs)}</div>

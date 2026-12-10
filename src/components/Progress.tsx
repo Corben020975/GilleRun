@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { exerciseSeries, minutesPerWeek, rpeSeries, type Point } from '../lib/progress'
 import { getInbox } from '../lib/storage'
+import { monthLabel, shareMonthlyReport } from '../lib/report'
 import type { SessionLog } from '../types/session'
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' })
@@ -82,6 +83,11 @@ export function Progress({ logs }: { logs: SessionLog[] }) {
   const rpe = rpeSeries(logs)
   const weeks = minutesPerWeek(logs)
 
+  const [pdfError, setPdfError] = useState('')
+  const now = new Date()
+  const ym = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  const months = [0, 1, 2].map((k) => ym(new Date(now.getFullYear(), now.getMonth() - k, 1)))
+
   return (
     <div>
       <p className="section-label">Minutes par semaine</p>
@@ -96,7 +102,10 @@ export function Progress({ logs }: { logs: SessionLog[] }) {
 
       <p className="section-label">Par exercice</p>
       {series.length === 0 ? (
-        <p className="hint">Les courbes apparaissent après tes prochaines séances terminées.</p>
+        <div className="empty-state">
+          <strong>Pas encore de courbe</strong>
+          Elles se dessinent dès tes prochaines séances terminées.
+        </div>
       ) : (
         <div className="panel">
           <div className="chips">
@@ -131,6 +140,25 @@ export function Progress({ logs }: { logs: SessionLog[] }) {
           )}
         </div>
       )}
+      <p className="section-label">Bilan PDF</p>
+      <div className="panel">
+        <p className="hint" style={{ marginTop: 0 }}>
+          Séances, temps, ressenti et records du mois, à partager.
+        </p>
+        <div className="chips">
+          {months.map((m) => (
+            <button
+              key={m}
+              type="button"
+              className="chip"
+              onClick={() => void shareMonthlyReport(m).catch(() => setPdfError('PDF impossible à créer'))}
+            >
+              {monthLabel(m)}
+            </button>
+          ))}
+        </div>
+        {pdfError && <p className="error-text">{pdfError}</p>}
+      </div>
     </div>
   )
 }
