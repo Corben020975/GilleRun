@@ -53,3 +53,10 @@ export function shortSummary(s: Session): string {
   const names = new Set(s.blocks.map((b) => b.name))
   return `${names.size} exercice${names.size > 1 ? 's' : ''}`
 }
+
+/** Déroulé complet en texte, pour Notion */
+export function sessionText(s: Session): string {
+  const parts = previewSections(s).map((sec) => `${sec.title}\n${sec.items.map((i) => `- ${i.text}`).join('\n')}`)
+  if (s.notes) parts.unshift(s.notes)
+  return parts.join('\n\n')
+}

@@ -344,3 +344,37 @@ export function libraryLine(i: LibraryItem): string {
     .join(' ; ')
   return `- ${i.title}${meta ? ` [${meta}]` : ''}`
 }
+
+/**
+ * Ajoute une séance à la Training base (une ligne de la base).
+ * Remplit les colonnes trouvées : titre, durée, type/modalité, et le déroulé dans le premier champ texte.
+ */
+export async function addSessionToLibrary(session: Session, detail: string): Promise<void> {
+  const dbId = notionPageId(getSettings().libraryUrl)
+  if (!dbId) throw new Error('Lien de la Training base invalide.')
+  let schema: Schema
+  try {
+    schema = (await rawCall(`/databases/${dbId}`, 'GET')).properties as Schema
+  } catch (e) {
+    const status = (e as { status?: number }).status
+    if (status === 401) throw new Error('Jeton Notion invalide. Vérifie-le dans les réglages.')
+    throw new Error('Training base introuvable : vérifie que l’intégration y a accès.')
+  }
+  const properties: Record<string, unknown> = {}
+  const title = findProp(schema, 'title')
+  if (!title) throw new Error('La Training base n’a pas de colonne titre.')
+  properties[title] = { title: [{ text: { content: session.title.slice(0, 200) } }] }
+  const duration = findProp(schema, 'number', /dur/i)
+  if (duration) properties[duration] = { number: session.durationMin }
+  const type = findProp(schema, 'select', /type|modal/i)
+  if (type) properties[type] = { select: { name: pickOption(schema[type], session.modality) } }
+  const text =
+    findProp(schema, 'rich_text', /d[ée]tail|d[ée]roul|desc|contenu|s[ée]ance|note/i) ?? findProp(schema, 'rich_text')
+  if (text) properties[text] = { rich_text: [{ text: { content: detail.slice(0, 1900) } }] }
+  await call('/pages', 'POST', {
+    parent: { database_id: dbId },
+    properties,
+    children: [{ object: 'block', type: 'paragraph', paragraph: { rich_text: [{ text: { content: detail.slice(0, 1900) } }] } }],
+  })
+  localStorage.removeItem(LIB_CACHE)
+}

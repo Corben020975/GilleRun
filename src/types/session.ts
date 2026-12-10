@@ -74,6 +74,16 @@ export interface BlockLog {
   dropKind?: DropKind
 }
 
+/** Exercice tel que réellement fait (après allègements), pour les courbes de progression */
+export interface ExerciseDone {
+  name: string
+  reps?: number
+  durationSec?: number
+  loadKg?: number
+  vestKg?: number
+  dropped?: boolean
+}
+
 export interface SessionLog {
   sessionId: string
   sessionTitle: string
@@ -90,6 +100,8 @@ export interface SessionLog {
   /** Page Notion créée (= déjà envoyée) */
   notionPageId?: string
   mood?: 'good' | 'ok' | 'low'
+  /** Détail des exercices faits (absent sur les séances enregistrées avant la v. courbes) */
+  exercises?: ExerciseDone[]
   achillesOk?: boolean
 }
 

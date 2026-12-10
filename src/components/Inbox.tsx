@@ -2,12 +2,19 @@ import type { GhostSplit, Session } from '../types/session'
 import type { PersistedPlayerState } from '../lib/sessionClock'
 import { formatMs } from '../lib/format'
 import { shortSummary } from '../lib/describe'
+import { Browser } from '@capacitor/browser'
+import { fuelToday, recoveryLine } from '../lib/daily'
+import { getSettings } from '../lib/settings'
+import type { UpdateInfo } from '../lib/update'
 
 export function Inbox({
   sessions,
   ghosts,
   lastGhosts,
   activePlayer,
+  update,
+  daily,
+  onDaily,
   onOpen,
   onResume,
   onImport,
@@ -19,6 +26,9 @@ export function Inbox({
   ghosts: Record<string, GhostSplit | null>
   lastGhosts: Record<string, GhostSplit | null>
   activePlayer: PersistedPlayerState | null
+  update: UpdateInfo | null
+  daily: { busy: boolean; error: string | null }
+  onDaily: () => void
   onOpen: (s: Session) => void
   onResume: () => void
   onImport: () => void
@@ -26,6 +36,8 @@ export function Inbox({
   onHistory: () => void
   onSettings: () => void
 }) {
+  const hasKey = Boolean(getSettings().claudeKey.trim())
+  const fuel = fuelToday()
   const resumeSession = activePlayer
     ? sessions.find((s) => s.id === activePlayer.sessionId)
     : null
@@ -49,6 +61,12 @@ export function Inbox({
         </div>
       </div>
 
+      {update && (
+        <button type="button" className="update-banner" onClick={() => void Browser.open({ url: update.url })}>
+          Nouvelle version d’Arena 51 disponible · Installer
+        </button>
+      )}
+
       {resumeSession && activePlayer && (
         <button type="button" className="btn btn-primary btn-block btn-xl" style={{ marginBottom: 16 }} onClick={onResume}>
           Reprendre · {resumeSession.title} · {formatMs(activePlayer.sessionElapsedMs)}
@@ -60,6 +78,24 @@ export function Inbox({
           + Nouvelle séance
         </button>
       </div>
+
+      {hasKey && (
+        <div className="panel daily">
+          <p className="section-label" style={{ marginTop: 0 }}>
+            Séance du jour
+          </p>
+          <p className="hint" style={{ marginTop: 0 }}>
+            {recoveryLine()}
+            {fuel
+              ? ` Fuel 51 : ${fuel.kcal}${fuel.goal ? ` / ${fuel.goal}` : ''} kcal${fuel.prot != null ? `, ${fuel.prot} g de protéines` : ''}.`
+              : ''}
+          </p>
+          <button type="button" className="btn btn-block" disabled={daily.busy} onClick={onDaily}>
+            {daily.busy ? 'Claude prépare ta séance…' : 'Proposer ma séance du jour'}
+          </button>
+          {daily.error && <p className="error-text">{daily.error}</p>}
+        </div>
+      )}
 
       <p className="section-label">Mes séances</p>
       <div className="session-list">

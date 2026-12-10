@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { useRef, useState } from 'react'
+import { importAll, lastBackupAt, writeBackup } from '../lib/backup'
 import { DEFAULT_PROFILE, getSettings, saveSettings } from '../lib/settings'
 
 import { notionPageId } from '../lib/notion'
@@ -112,6 +114,63 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
         {saved ? 'Enregistré ✓' : 'Enregistrer'}
       </button>
       <p className="hint">Les clés restent sur ce téléphone.</p>
+
+      <p className="section-label">Sauvegarde</p>
+      <BackupPanel />
+    </div>
+  )
+}
+
+function BackupPanel() {
+  const [status, setStatus] = useState('')
+  const fileInput = useRef<HTMLInputElement>(null)
+  const last = lastBackupAt()
+
+  async function saveNow() {
+    try {
+      setStatus(`Sauvegardé dans ${await writeBackup()}`)
+    } catch {
+      setStatus('Sauvegarde impossible sur ce téléphone')
+    }
+  }
+
+  function restore(json: string) {
+    if (!confirm('Remplacer séances, historique et réglages par cette sauvegarde ?')) return
+    try {
+      importAll(json)
+      window.location.reload()
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : 'Sauvegarde illisible')
+    }
+  }
+
+  return (
+    <div className="panel">
+      <p className="hint" style={{ marginTop: 0 }}>
+        Une sauvegarde est écrite chaque jour dans le dossier Documents/Arena51 du téléphone (14 jours gardés). Elle reste
+        si l’app est désinstallée. Ta clé Claude et ton jeton Notion n’y figurent pas.
+        {last ? ` Dernière : ${new Date(last).toLocaleString('fr-BE', { dateStyle: 'short', timeStyle: 'short' })}.` : ''}
+      </p>
+      {Capacitor.isNativePlatform() && (
+        <button type="button" className="btn btn-block" onClick={() => void saveNow()}>
+          Sauvegarder maintenant
+        </button>
+      )}
+      <button type="button" className="btn btn-block" style={{ marginTop: 8 }} onClick={() => fileInput.current?.click()}>
+        Restaurer depuis un fichier
+      </button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (file) void file.text().then(restore)
+        }}
+      />
+      {status && <p className="hint">{status}</p>}
     </div>
   )
 }

@@ -6,8 +6,9 @@ import { useState } from 'react'
 import type { Session, SessionLog } from '../types/session'
 import { formatMs } from '../lib/format'
 import { sendLogToFuel } from '../lib/fuel'
-import { pushLogToNotion } from '../lib/notion'
-import { notionConfigured } from '../lib/settings'
+import { sessionText } from '../lib/describe'
+import { addSessionToLibrary, pushLogToNotion } from '../lib/notion'
+import { getSettings, libraryConfigured, notionConfigured } from '../lib/settings'
 import { exportLogForCoach, updateLog } from '../lib/storage'
 
 /** Écran de fin : ressenti + note, enregistrement (et envoi Notion si configuré) */
@@ -88,6 +89,19 @@ export function Afterglow({
     } catch {
       await navigator.clipboard.writeText(text)
       setStatus('Copié')
+    }
+  }
+
+  const [inLibrary, setInLibrary] = useState(false)
+  const canLibrary = libraryConfigured() && Boolean(getSettings().notionToken.trim())
+
+  async function addToLibrary() {
+    try {
+      await addSessionToLibrary(session, sessionText(session))
+      setInLibrary(true)
+      setStatus('Ajoutée à ta Training base')
+    } catch (e) {
+      setStatus(e instanceof Error ? e.message : 'Ajout impossible')
     }
   }
 
@@ -187,6 +201,11 @@ export function Afterglow({
         <button type="button" className="btn btn-ghost btn-block" onClick={() => void shareForCoach()}>
           {photo ? 'Envoyer le résumé et la photo à Coach 51' : 'Envoyer le résumé à Coach 51'}
         </button>
+        {canLibrary && session.source !== 'Demo' && (
+          <button type="button" className="btn btn-ghost btn-block" disabled={inLibrary} onClick={() => void addToLibrary()}>
+            {inLibrary ? 'Dans ta Training base' : 'Ajouter à ma Training base'}
+          </button>
+        )}
         {!savedLog && (
           <button type="button" className="btn btn-ghost btn-block" onClick={onHome}>
             Quitter sans ressenti

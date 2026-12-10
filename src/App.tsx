@@ -1,4 +1,10 @@
-import { useMemo, useState } from 'react'
+import { App as CapApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
+import { useEffect, useMemo, useState } from 'react'
+import { autoBackup } from './lib/backup'
+import { generateSession } from './lib/claude'
+import { dailyRequest, readFuelLink } from './lib/daily'
+import { checkUpdate, type UpdateInfo } from './lib/update'
 import { Afterglow } from './components/Afterglow'
 import { History } from './components/History'
 import { SettingsScreen } from './components/SettingsScreen'
@@ -17,6 +23,7 @@ import {
   saveLog,
 } from './lib/storage'
 import type { PersistedPlayerState } from './lib/sessionClock'
+import { exercisesDone } from './lib/progress'
 import type { GhostSplit, Session, SessionLog } from './types/session'
 
 type Screen =
@@ -31,6 +38,43 @@ export default function App() {
   const [sessions, setSessions] = useState<Session[]>(() => getInbox())
   const [activePlayer, setActivePlayer] = useState<PersistedPlayerState | null>(() => getActivePlayer())
   const [screen, setScreen] = useState<Screen>({ name: 'inbox' })
+  const [update, setUpdate] = useState<UpdateInfo | null>(null)
+  const [daily, setDaily] = useState<{ busy: boolean; error: string | null; fuelTick: number }>({
+    busy: false,
+    error: null,
+    fuelTick: 0,
+  })
+
+  // Démarrage : sauvegarde du jour, mise à jour disponible, lien envoyé par Fuel 51
+  useEffect(() => {
+    void autoBackup()
+    void checkUpdate('arena', __BUILD__).then(setUpdate)
+    if (!Capacitor.isNativePlatform()) return
+    const onLink = (url: string | undefined) => {
+      if (readFuelLink(url)) {
+        setDaily((d) => ({ ...d, fuelTick: d.fuelTick + 1 }))
+        setScreen((cur) => (cur.name === 'player' ? cur : { name: 'inbox' }))
+      }
+    }
+    void CapApp.getLaunchUrl().then((l) => onLink(l?.url))
+    const opened = CapApp.addListener('appUrlOpen', ({ url }) => onLink(url))
+    const resumed = CapApp.addListener('resume', () => void autoBackup())
+    return () => {
+      void opened.then((h) => h.remove())
+      void resumed.then((h) => h.remove())
+    }
+  }, [])
+
+  async function dailySession() {
+    setDaily((d) => ({ ...d, busy: true, error: null }))
+    try {
+      const session = await generateSession(dailyRequest())
+      setDaily((d) => ({ ...d, busy: false }))
+      handleImported(session)
+    } catch (e) {
+      setDaily((d) => ({ ...d, busy: false, error: e instanceof Error ? e.message : 'Génération impossible.' }))
+    }
+  }
 
   const ghosts = useMemo(() => {
     const map: Record<string, GhostSplit | null> = {}
@@ -94,6 +138,7 @@ export default function App() {
       totalMs: payload.totalMs,
       blockLogs: payload.blockLogs,
       amrapRounds: payload.amrapRounds,
+      exercises: exercisesDone(session, payload.blockLogs),
     }
     saveLog(log)
     saveGhostsFromRun(
@@ -121,6 +166,9 @@ export default function App() {
           ghosts={ghosts}
           lastGhosts={lastGhosts}
           activePlayer={activePlayer}
+          update={update}
+          daily={daily}
+          onDaily={() => void dailySession()}
           onOpen={openSession}
           onResume={resumeActive}
           onImport={() => setScreen({ name: 'import' })}
