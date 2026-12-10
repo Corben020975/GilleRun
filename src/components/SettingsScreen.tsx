@@ -5,6 +5,8 @@ import { reminderOn, setReminder } from '../lib/reminders'
 import { DEFAULT_PROFILE, getSettings, saveSettings } from '../lib/settings'
 
 import { notionPageId } from '../lib/notion'
+import { sendKeysToFuel } from '../lib/keyshare'
+import { clearErrors, listErrors } from '../lib/errlog'
 
 export function SettingsScreen({ onBack }: { onBack: () => void }) {
   const [s, setS] = useState(getSettings)
@@ -94,6 +96,18 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
         </ol>
       </div>
 
+      <p className="section-label">Objectif</p>
+      <div className="panel">
+        <p className="hint" style={{ marginTop: 0 }}>Séances par semaine</p>
+        <div className="chips">
+          {[2, 3, 4, 5, 6].map((n) => (
+            <button key={n} type="button" className={`chip${s.weekGoal === n ? ' chip-on' : ''}`} onClick={() => set('weekGoal', n)}>
+              {n}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <p className="section-label">Fuel 51</p>
       <div className="panel">
         <label className="field">
@@ -118,8 +132,33 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
 
       {Capacitor.isNativePlatform() && <ReminderPanel />}
 
+      {Capacitor.isNativePlatform() && (s.claudeKey || s.notionToken) && (
+        <>
+          <p className="section-label">Partager mes clés</p>
+          <div className="panel">
+            <p className="hint" style={{ marginTop: 0 }}>
+              Envoie ta clé Claude et ton jeton Notion à Fuel 51, pour ne pas les retaper. Fuel te demandera de confirmer.
+            </p>
+            <button
+              type="button"
+              className="btn btn-block"
+              onClick={() =>
+                void sendKeysToFuel().then((ok) => {
+                  if (!ok) alert('Fuel 51 n’est pas installée.')
+                })
+              }
+            >
+              Envoyer mes clés à Fuel 51
+            </button>
+          </div>
+        </>
+      )}
+
       <p className="section-label">Sauvegarde</p>
       <BackupPanel />
+
+      <p className="section-label">Journal d’erreurs</p>
+      <ErrorLog />
     </div>
   )
 }
@@ -205,5 +244,50 @@ function ReminderPanel() {
         {msg && <p className="hint">{msg}</p>}
       </div>
     </>
+  )
+}
+
+/** Les 50 dernières erreurs (Notion, Claude, sauvegarde…), pour comprendre un souci */
+function ErrorLog() {
+  const [open, setOpen] = useState(false)
+  const [, refresh] = useState(0)
+  const errors = listErrors()
+  if (!errors.length) return <div className="panel hint">Aucune erreur enregistrée.</div>
+  const text = errors.map((e) => `${new Date(e.at).toLocaleString('fr-BE')} · ${e.where} · ${e.message}`).join('\n')
+  return (
+    <div className="panel">
+      <button type="button" className="btn btn-ghost btn-block" onClick={() => setOpen(!open)}>
+        {errors.length} erreur{errors.length > 1 ? 's' : ''} · {open ? 'Masquer' : 'Voir'}
+      </button>
+      {open && (
+        <>
+          <div className="error-log">
+            {errors.map((e) => (
+              <div key={e.at + e.where}>
+                <div className="hint" style={{ margin: 0, fontSize: '0.72rem' }}>
+                  {new Date(e.at).toLocaleString('fr-BE')} · {e.where}
+                </div>
+                <div style={{ fontSize: '0.85rem', wordBreak: 'break-word' }}>{e.message}</div>
+              </div>
+            ))}
+          </div>
+          <div className="actions-row">
+            <button type="button" className="btn" onClick={() => void navigator.clipboard.writeText(text)}>
+              Copier
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                clearErrors()
+                refresh((n) => n + 1)
+              }}
+            >
+              Vider
+            </button>
+          </div>
+        </>
+      )}
+    </div>
   )
 }

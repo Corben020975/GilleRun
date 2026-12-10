@@ -1,6 +1,7 @@
 // Bilan hebdomadaire Arena 51 dans Notion : une page « Arena 51 — semaine du … » chaque lundi,
 // avec les chiffres de la semaine écoulée, les records et un mot de Claude si une clé est réglée.
 
+import { logError } from './errlog'
 import Anthropic from '@anthropic-ai/sdk'
 import { CapacitorHttp } from '@capacitor/core'
 import { notionPageId } from './notion'
@@ -106,7 +107,8 @@ async function coach(w: Week): Promise<string | null> {
     })
     if (res.stop_reason === 'refusal') return null
     return res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('').trim() || null
-  } catch {
+  } catch (e) {
+    logError('Claude · bilan de la semaine', e)
     return null
   }
 }

@@ -1,6 +1,7 @@
 // Rappel « pas de séance depuis 3 jours » : une notification planifiée 3 jours après la dernière séance, à 18 h.
 // Replanifiée à chaque ouverture et à chaque fin de séance.
 
+import { logError } from './errlog'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { getLogs } from './storage'
@@ -48,7 +49,8 @@ export async function scheduleReminder() {
         },
       ],
     })
-  } catch {
+  } catch (e) {
+    logError('Rappel', e)
     // notifications refusées
   }
 }

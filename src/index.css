@@ -1022,3 +1022,83 @@ img.onb-logo {
   color: var(--ember);
   margin-right: 4px;
 }
+
+/* Objectif de la semaine : un segment par séance */
+.week-goal {
+  margin: 18px 0 6px;
+}
+.week-goal-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--text-dim);
+  font-size: 0.92rem;
+}
+.week-goal-top strong {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--ember);
+  margin-right: 2px;
+}
+.week-goal-ok {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ember);
+}
+.week-goal-bar {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.week-goal-bar span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  transition: background 0.3s ease;
+}
+.week-goal-bar span.on {
+  background: linear-gradient(90deg, var(--ember), var(--ember-hot, var(--ember)));
+  box-shadow: 0 0 10px rgba(232, 146, 58, 0.35);
+}
+.error-log {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.error-log > div {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Programme sur plusieurs semaines */
+.program {
+  margin-top: 16px;
+}
+.program-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.program-count {
+  font-family: var(--font-display);
+  color: var(--ember);
+  font-size: 1.2rem;
+}
+.program-next {
+  color: var(--text-dim);
+  font-size: 0.88rem;
+  margin: 12px 0 8px;
+}
+.program-delete {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--text-mute);
+}
+.program-open {
+  margin-top: 16px;
+}
+.week-goal-bar span.half {
+  background: rgba(232, 146, 58, 0.4);
+}

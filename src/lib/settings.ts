@@ -11,7 +11,11 @@ export interface Settings {
   profile: string
   /** Adresse de Fuel 51 (nutrition) pour y envoyer les séances */
   fuelUrl: string
+  /** Objectif de séances par semaine */
+  weekGoal: number
 }
+
+import { getSecret, setSecret } from './secrets'
 
 const KEY = 'arena51.settings'
 
@@ -27,19 +31,24 @@ export function getSettings(): Settings {
     /* ignore */
   }
   return {
-    claudeKey: stored.claudeKey ?? '',
-    notionToken: stored.notionToken ?? '',
+    claudeKey: getSecret('claudeKey'),
+    notionToken: getSecret('notionToken'),
     notionPage: stored.notionPage ?? '',
     notionDbId: stored.notionDbId ?? '',
     libraryUrl: stored.libraryUrl ?? '',
     profile: stored.profile ?? DEFAULT_PROFILE,
     fuelUrl: stored.fuelUrl ?? '',
+    weekGoal: stored.weekGoal && stored.weekGoal > 0 ? stored.weekGoal : 3,
   }
 }
 
 export function saveSettings(patch: Partial<Settings>): Settings {
   const next = { ...getSettings(), ...patch }
-  localStorage.setItem(KEY, JSON.stringify(next))
+  // Clés dans le coffre chiffré, le reste dans localStorage
+  if (patch.claudeKey !== undefined) setSecret('claudeKey', next.claudeKey)
+  if (patch.notionToken !== undefined) setSecret('notionToken', next.notionToken)
+  const { claudeKey: _c, notionToken: _n, ...rest } = next
+  localStorage.setItem(KEY, JSON.stringify(rest))
   return next
 }
 

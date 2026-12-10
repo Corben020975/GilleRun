@@ -31,6 +31,7 @@ import {
 } from '../lib/speech'
 import { addSessionToInbox, clearActivePlayer, saveActivePlayer } from '../lib/storage'
 import { EditBlockPanel, type BlockPatch } from './EditBlockPanel'
+import { endsAt, hideLive, showLive } from '../lib/liveNotif'
 
 type Stage = 'ready' | 'countdown' | 'play'
 
@@ -128,6 +129,28 @@ export function Player({
       void KeepAwake.allowSleep().catch(() => undefined)
     }
   }, [stage])
+
+  // Écran verrouillé : exercice en cours et heure de fin du repos ou de l'effort chronométré
+  useEffect(() => {
+    if (stage !== 'play' || !block) return
+    const t = performance.now()
+    const step = `Exercice ${Math.min(clock.index + 1, totalSteps)}/${totalSteps}`
+    if (clock.pausedAt) {
+      void showLive(`En pause · ${block.name}`, step)
+    } else if (clock.phase === 'rest') {
+      void showLive(`Repos · ensuite ${nextPreview(session, clock.index, blockLogs)}`, `${step} · reprise à ${endsAt(restRemainingMs(clock, t))}`)
+    } else {
+      const left = block.durationSec ? workRemainingMs(clock, t, block.durationSec) : null
+      const specs = blockSpecs(block)
+      void showLive(
+        [block.name, specs].filter(Boolean).join(' · '),
+        left != null ? `${step} · fin à ${endsAt(left)}` : step,
+      )
+    }
+  }, [stage, clock.index, clock.phase, clock.pausedAt]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Séance finie ou abandonnée : la notification disparaît
+  useEffect(() => () => void hideLive(), [])
 
   // Tick d'affichage
   useEffect(() => {

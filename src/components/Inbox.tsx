@@ -5,7 +5,8 @@ import { shortSummary } from '../lib/describe'
 import { Browser } from '@capacitor/browser'
 import { fuelToday, recoveryLine } from '../lib/daily'
 import { getSettings } from '../lib/settings'
-import { weekStreak } from '../lib/records'
+import { sessionsThisWeek, weekStreak } from '../lib/records'
+import { ProgramCard } from './ProgramCard'
 import { getLogs } from '../lib/storage'
 import type { UpdateInfo } from '../lib/update'
 
@@ -23,6 +24,7 @@ export function Inbox({
   onDelete,
   onHistory,
   onSettings,
+  onStartProgram,
 }: {
   sessions: Session[]
   ghosts: Record<string, GhostSplit | null>
@@ -37,10 +39,13 @@ export function Inbox({
   onDelete: (id: string) => void
   onHistory: () => void
   onSettings: () => void
+  onStartProgram: (s: Session) => void
 }) {
   const hasKey = Boolean(getSettings().claudeKey.trim())
   const fuel = fuelToday()
   const streak = weekStreak(getLogs())
+  const weekDone = sessionsThisWeek(getLogs())
+  const weekGoal = getSettings().weekGoal
   const resumeSession = activePlayer
     ? sessions.find((s) => s.id === activePlayer.sessionId)
     : null
@@ -99,6 +104,22 @@ export function Inbox({
           {daily.error && <p className="error-text">{daily.error}</p>}
         </div>
       )}
+
+      {hasKey && <ProgramCard onStart={onStartProgram} />}
+
+      <div className="week-goal">
+        <div className="week-goal-top">
+          <span>
+            <strong>{weekDone}</strong> / {weekGoal} séances cette semaine
+          </span>
+          {weekDone >= weekGoal && <span className="week-goal-ok">Objectif atteint</span>}
+        </div>
+        <div className="week-goal-bar" aria-hidden="true">
+          {Array.from({ length: weekGoal }, (_, i) => (
+            <span key={i} className={i < weekDone ? 'on' : ''} />
+          ))}
+        </div>
+      </div>
 
       {streak > 1 && (
         <p className="streak">

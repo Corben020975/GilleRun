@@ -1,6 +1,7 @@
 // Sauvegarde automatique : un fichier par jour dans Documents/Arena51 du téléphone.
 // Le dossier Documents survit à la désinstallation. Clé Claude et jeton Notion n'y sont jamais écrits.
 
+import { logError } from './errlog'
 import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 
@@ -8,7 +9,7 @@ const DIR = 'Arena51'
 const LAST = 'arena51.backup.at'
 const KEEP = 14
 // Données utiles à sauvegarder (le reste est du cache ou de l'état temporaire)
-const KEYS = ['arena51.inbox', 'arena51.logs', 'arena51.ghosts.best', 'arena51.ghosts.last', 'arena51.settings']
+const KEYS = ['arena51.inbox', 'arena51.logs', 'arena51.ghosts.best', 'arena51.ghosts.last', 'arena51.settings', 'arena51.program']
 const SECRETS = ['claudeKey', 'notionToken']
 
 export function lastBackupAt(): string | null {
@@ -44,7 +45,9 @@ export function importAll(json: string) {
     if (key === 'arena51.settings') {
       const current = JSON.parse(localStorage.getItem(key) || '{}') as Record<string, unknown>
       const kept = Object.fromEntries(SECRETS.filter((s) => current[s]).map((s) => [s, current[s]]))
-      localStorage.setItem(key, JSON.stringify({ ...(value as object), ...kept }))
+      const clean = { ...(value as Record<string, unknown>) }
+      for (const s of SECRETS) delete clean[s]
+      localStorage.setItem(key, JSON.stringify({ ...clean, ...kept }))
     } else localStorage.setItem(key, JSON.stringify(value))
   }
 }
@@ -73,7 +76,8 @@ export async function autoBackup() {
   if (last && last.slice(0, 10) === new Date().toISOString().slice(0, 10)) return
   try {
     await writeBackup()
-  } catch {
+  } catch (e) {
+    logError('Sauvegarde', e)
     /* réessai au prochain démarrage */
   }
 }

@@ -6,6 +6,8 @@ import { autoSyncNotion } from './lib/autosync'
 import { newRecords } from './lib/records'
 import { scheduleReminder } from './lib/reminders'
 import { updateWidget } from './lib/widget'
+import { markProgramDone } from './lib/program'
+import { applyKeys, keysFromUrl, tail } from './lib/keyshare'
 import { Onboarding, needsOnboarding } from './components/Onboarding'
 import { generateSession } from './lib/claude'
 import { dailyRequest, readFuelLink } from './lib/daily'
@@ -64,6 +66,13 @@ export default function App() {
     void checkUpdate('arena', __BUILD__).then(setUpdate)
     if (!Capacitor.isNativePlatform()) return
     const onLink = (url: string | undefined) => {
+      // Clés envoyées par Fuel 51 : enregistrées seulement après confirmation
+      const keys = keysFromUrl(url)
+      if (keys) {
+        const parts = [keys.claude && `clé Claude ${tail(keys.claude)}`, keys.notion && `jeton Notion ${tail(keys.notion)}`].filter(Boolean)
+        if (confirm(`Fuel 51 propose d'enregistrer : ${parts.join(' et ')}. Accepter ?`)) applyKeys(keys)
+        return
+      }
       if (readFuelLink(url)) {
         setDaily((d) => ({ ...d, fuelTick: d.fuelTick + 1 }))
         setScreen((cur) => (cur.name === 'player' ? cur : { name: 'inbox' }))
@@ -155,6 +164,7 @@ export default function App() {
     }
     const records = newRecords(log.exercises ?? [], getLogs(), getInbox())
     saveLog(log)
+    markProgramDone(session.id)
     void scheduleReminder()
     void updateWidget()
     saveGhostsFromRun(
@@ -197,6 +207,7 @@ export default function App() {
           onImport={() => setScreen({ name: 'import' })}
           onHistory={() => setScreen({ name: 'history' })}
           onSettings={() => setScreen({ name: 'settings', back: 'inbox' })}
+          onStartProgram={handleImported}
           onDelete={(id) => {
             removeSessionFromInbox(id)
             refreshInbox()

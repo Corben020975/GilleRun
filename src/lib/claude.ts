@@ -1,3 +1,4 @@
+import { logError } from './errlog'
 import Anthropic from "@anthropic-ai/sdk";
 import { parseCoachPayload } from "./parseSession";
 import { getLogs } from "./storage";
@@ -32,7 +33,7 @@ const blockSchema = {
   },
 };
 
-const sessionSchema = {
+export const sessionSchema = {
   type: "object",
   additionalProperties: false,
   required: ["title", "modality", "durationMin", "notes", "structure"],
@@ -88,7 +89,7 @@ Règles :
   Lis-la et retranscris-la fidèlement ; la demande écrite sert seulement à l'adapter.`;
 
 /** Historique : la base Notion si elle est branchée, sinon les séances de l'app */
-async function recentHistory(): Promise<string> {
+export async function recentHistory(): Promise<string> {
   if (notionConfigured()) {
     try {
       const lines = await recentNotionSessions(10);
@@ -143,7 +144,7 @@ async function buildPrompt(
 }
 
 /** Complète les champs manquants pour que le player ne casse pas */
-function normalize(raw: Record<string, unknown>) {
+export function normalize(raw: Record<string, unknown>) {
   const structure = (raw.structure as Record<string, unknown>[]).map((seg) => ({
     ...seg,
     rounds: seg.rounds ?? (seg.kind === "tabata" ? 8 : 1),
@@ -225,6 +226,7 @@ export async function generateSession(
       ],
     });
   } catch (e) {
+    logError('Claude · création de séance', e)
     if (e instanceof Anthropic.AuthenticationError)
       throw new Error("Clé API Claude refusée. Vérifie-la dans les réglages.");
     if (e instanceof Anthropic.RateLimitError)

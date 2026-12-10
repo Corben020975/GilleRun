@@ -2,6 +2,7 @@
 // séances pas encore envoyées (terminées depuis plus de 30 min, pour laisser le temps de noter le ressenti)
 // puis le bilan de la semaine écoulée.
 
+import { logError } from './errlog'
 import { pushLogToNotion } from './notion'
 import { notionConfigured } from './settings'
 import { getInbox, getLogs, updateLog } from './storage'
@@ -22,7 +23,8 @@ export async function autoSyncNotion() {
       updateLog({ ...log, notionPageId: id })
     }
     await syncWeekly()
-  } catch {
+  } catch (e) {
+    logError('Notion · envoi auto', e)
     // réseau ou Notion indisponible : nouvel essai au prochain retour dans l'app
   } finally {
     running = false

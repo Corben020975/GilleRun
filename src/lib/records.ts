@@ -50,3 +50,11 @@ export function weekStreak(logs: SessionLog[]): number {
   }
   return n
 }
+
+/** Séances terminées depuis lundi */
+export function sessionsThisWeek(logs: SessionLog[], now = new Date()): number {
+  const monday = new Date(now)
+  monday.setHours(0, 0, 0, 0)
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
+  return logs.filter((l) => new Date(l.finishedAt) >= monday).length
+}
