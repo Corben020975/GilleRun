@@ -59,8 +59,8 @@ export function Afterglow({
     const current = savedLog ?? { ...log, rpe: rpe ?? undefined, note: note.trim() || undefined }
     try {
       await sendLogToFuel(current)
-    } catch {
-      setStatus('Impossible d’ouvrir Fuel 51')
+    } catch (e) {
+      setStatus(e instanceof Error && e.message === 'fuel_absent' ? 'Fuel 51 n’est pas installée sur ce téléphone' : 'Impossible d’ouvrir Fuel 51')
     }
   }
 

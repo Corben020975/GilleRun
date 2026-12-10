@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { DEFAULT_PROFILE, getSettings, saveSettings } from '../lib/settings'
-import { DEFAULT_FUEL_URL } from '../lib/fuel'
+
 import { notionPageId } from '../lib/notion'
 
 export function SettingsScreen({ onBack }: { onBack: () => void }) {
@@ -98,13 +98,13 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
           <input
             value={s.fuelUrl}
             onChange={(e) => set('fuelUrl', e.target.value)}
-            placeholder={DEFAULT_FUEL_URL}
+            placeholder="App Fuel 51 du téléphone"
             inputMode="url"
             autoComplete="off"
           />
         </label>
         <p className="hint">
-          Le bouton « Envoyer à Fuel 51 » ouvre la séance dans Fuel 51. Vide = adresse par défaut.
+          Le bouton « Envoyer à Fuel 51 » ouvre l’app Fuel 51 du téléphone. Laisse vide, sauf pour envoyer vers un site.
         </p>
       </div>
 
