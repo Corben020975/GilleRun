@@ -1,3 +1,6 @@
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera'
+import { Capacitor } from '@capacitor/core'
+import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import { useState } from 'react'
 import type { Session, SessionLog } from '../types/session'
@@ -24,6 +27,8 @@ export function Afterglow({
   const [saving, setSaving] = useState(false)
   const [savedLog, setSavedLog] = useState<SessionLog | null>(null)
   const [status, setStatus] = useState('')
+  // Photo jointe au résumé : aperçu (data URL) + fichier en cache pour le partage
+  const [photo, setPhoto] = useState<{ preview: string; uri: string } | null>(null)
   const drops = log.blockLogs.filter((b) => b.dropped).length
 
   async function save() {
@@ -45,10 +50,41 @@ export function Afterglow({
     setSaving(false)
   }
 
+  async function addPhoto() {
+    try {
+      const p = await Camera.getPhoto({
+        source: CameraSource.Prompt,
+        resultType: CameraResultType.Base64,
+        quality: 80,
+        width: 1600,
+        promptLabelHeader: 'Photo pour Coach 51',
+        promptLabelPhoto: 'Choisir dans la galerie',
+        promptLabelPicture: 'Prendre une photo',
+        promptLabelCancel: 'Annuler',
+      })
+      if (!p.base64String) return
+      const ext = p.format || 'jpeg'
+      // Écrit dans le cache : seul dossier partageable par défaut via Share
+      const file = await Filesystem.writeFile({
+        path: `coach-${Date.now()}.${ext}`,
+        data: p.base64String,
+        directory: Directory.Cache,
+      })
+      setPhoto({ preview: `data:image/${ext};base64,${p.base64String}`, uri: file.uri })
+    } catch {
+      // annulation par l'utilisateur : rien à faire
+    }
+  }
+
   async function shareForCoach() {
     const text = exportLogForCoach(savedLog ?? { ...log, rpe: rpe ?? undefined, note })
     try {
-      await Share.share({ title: `Arena 51 — ${session.title}`, text, dialogTitle: 'Envoyer à Coach 51' })
+      await Share.share({
+        title: `Arena 51 — ${session.title}`,
+        text,
+        dialogTitle: 'Envoyer à Coach 51',
+        ...(photo ? { files: [photo.uri] } : {}),
+      })
     } catch {
       await navigator.clipboard.writeText(text)
       setStatus('Copié')
@@ -134,8 +170,22 @@ export function Afterglow({
         <button type="button" className="btn btn-ghost btn-block" onClick={() => void sendToFuel()}>
           Envoyer à Fuel 51
         </button>
+        {Capacitor.isNativePlatform() && (
+          photo ? (
+            <div className="coach-photo">
+              <img src={photo.preview} alt="Photo jointe" />
+              <button type="button" className="btn btn-ghost" onClick={() => setPhoto(null)}>
+                Retirer la photo
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn btn-ghost btn-block" onClick={() => void addPhoto()}>
+              Ajouter une photo pour Coach 51
+            </button>
+          )
+        )}
         <button type="button" className="btn btn-ghost btn-block" onClick={() => void shareForCoach()}>
-          Envoyer le résumé à Coach 51
+          {photo ? 'Envoyer le résumé et la photo à Coach 51' : 'Envoyer le résumé à Coach 51'}
         </button>
         {!savedLog && (
           <button type="button" className="btn btn-ghost btn-block" onClick={onHome}>

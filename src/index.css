@@ -786,3 +786,16 @@ details.panel[open] summary {
   color: var(--text);
   background: rgba(232, 146, 58, 0.12);
 }
+
+.coach-photo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.coach-photo img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
