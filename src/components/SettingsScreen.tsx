@@ -132,12 +132,12 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
 
       {Capacitor.isNativePlatform() && <ReminderPanel />}
 
-      {Capacitor.isNativePlatform() && (s.claudeKey || s.notionToken) && (
+      {Capacitor.isNativePlatform() && s.notionToken && (
         <>
-          <p className="section-label">Partager mes clés</p>
+          <p className="section-label">Connexion Notion</p>
           <div className="panel">
             <p className="hint" style={{ marginTop: 0 }}>
-              Envoie ta clé Claude et ton jeton Notion à Fuel 51, pour ne pas les retaper. Fuel te demandera de confirmer.
+              Envoie ton jeton Notion à Fuel 51, pour ne pas le retaper. Fuel te demandera de confirmer. Ta clé Claude, elle, ne quitte jamais ce téléphone.
             </p>
             <button
               type="button"
@@ -148,7 +148,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
                 })
               }
             >
-              Envoyer mes clés à Fuel 51
+              Envoyer ma connexion Notion à Fuel 51
             </button>
           </div>
         </>
