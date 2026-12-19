@@ -17,12 +17,12 @@ export async function sendKeysToFuel(): Promise<boolean> {
   return completed
 }
 
-/** Lit un lien fuel51://config?notion=… (null si ce n'en est pas un) */
+/** Lit un lien arena51://config?notion=… (envoyé par Fuel 51) (null si ce n'en est pas un) */
 export function keysFromUrl(url: string | null | undefined): SharedKeys | null {
   if (!url) return null
   try {
     const u = new URL(url)
-    if (!u.href.startsWith('fuel51://config')) return null
+    if (!u.href.startsWith('arena51://config')) return null
     const keys = { notion: u.searchParams.get('notion') ?? '' }
     // Contrôle de forme minimal : on n'accepte que des jetons plausibles
     if (keys.notion && !/^(ntn_|secret_)\w{20,}$/.test(keys.notion)) keys.notion = ''
