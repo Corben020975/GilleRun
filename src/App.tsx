@@ -66,11 +66,10 @@ export default function App() {
     void checkUpdate('arena', __BUILD__).then(setUpdate)
     if (!Capacitor.isNativePlatform()) return
     const onLink = (url: string | undefined) => {
-      // Clés envoyées par Fuel 51 : enregistrées seulement après confirmation
+      // Connexion Notion envoyée par Fuel 51 : enregistrée seulement après confirmation
       const keys = keysFromUrl(url)
       if (keys) {
-        const parts = [keys.claude && `clé Claude ${tail(keys.claude)}`, keys.notion && `jeton Notion ${tail(keys.notion)}`].filter(Boolean)
-        if (confirm(`Fuel 51 propose d'enregistrer : ${parts.join(' et ')}. Accepter ?`)) applyKeys(keys)
+        if (confirm(`Fuel 51 propose d'enregistrer ton jeton Notion ${tail(keys.notion)}. Accepter ?`)) applyKeys(keys)
         return
       }
       if (readFuelLink(url)) {

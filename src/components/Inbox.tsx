@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { GhostSplit, Session } from '../types/session'
 import type { PersistedPlayerState } from '../lib/sessionClock'
 import { formatMs } from '../lib/format'
@@ -49,6 +50,9 @@ export function Inbox({
   const resumeSession = activePlayer
     ? sessions.find((s) => s.id === activePlayer.sessionId)
     : null
+  // Les boutons de suppression ne sont affichés qu'en mode « Gérer »
+  // pour éviter les appuis accidentels sur la liste.
+  const [manage, setManage] = useState(false)
 
   return (
     <div>
@@ -81,12 +85,6 @@ export function Inbox({
         </button>
       )}
 
-      <div className="actions-row">
-        <button type="button" className="btn btn-primary btn-block" onClick={onImport}>
-          + Nouvelle séance
-        </button>
-      </div>
-
       {hasKey && (
         <div className="panel daily">
           <p className="section-label" style={{ marginTop: 0 }}>
@@ -106,6 +104,12 @@ export function Inbox({
       )}
 
       {hasKey && <ProgramCard onStart={onStartProgram} />}
+
+      <div className="actions-row">
+        <button type="button" className="btn btn-block" onClick={onImport}>
+          + Nouvelle séance
+        </button>
+      </div>
 
       <div className="week-goal">
         <div className="week-goal-top">
@@ -127,7 +131,21 @@ export function Inbox({
         </p>
       )}
 
-      <p className="section-label">Mes séances</p>
+      <div className="section-head">
+        <p className="section-label" style={{ margin: 0 }}>
+          Mes séances
+        </p>
+        {sessions.length > 0 && (
+          <button
+            type="button"
+            className={`btn btn-ghost btn-sm${manage ? ' chip-on' : ''}`}
+            onClick={() => setManage((m) => !m)}
+            aria-pressed={manage}
+          >
+            {manage ? 'Terminé' : 'Gérer'}
+          </button>
+        )}
+      </div>
       <div className="session-list">
         {sessions.map((s) => {
           const ghost = ghosts[s.id]
@@ -147,17 +165,19 @@ export function Inbox({
                   {last && last.finishedAt !== ghost?.finishedAt && <span>Dernière {formatMs(last.totalMs)}</span>}
                 </div>
               </button>
-              <button
-                type="button"
-                className="btn btn-ghost session-delete"
-                title="Supprimer"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  if (confirm(`Supprimer « ${s.title} » ?`)) onDelete(s.id)
-                }}
-              >
-                ✕
-              </button>
+              {manage && (
+                <button
+                  type="button"
+                  className="btn btn-ghost session-delete"
+                  title="Supprimer"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (confirm(`Supprimer « ${s.title} » ?`)) onDelete(s.id)
+                  }}
+                >
+                  ✕
+                </button>
+              )}
             </div>
           )
         })}
