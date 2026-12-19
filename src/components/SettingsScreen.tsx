@@ -130,12 +130,13 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
       </button>
       <p className="hint">Les clés restent sur ce téléphone.</p>
 
-      {Capacitor.isNativePlatform() && <ReminderPanel />}
-
       {Capacitor.isNativePlatform() && s.notionToken && (
         <>
-          <p className="section-label">Connexion Notion</p>
+          <p className="section-label">Partage</p>
           <div className="panel">
+            <p className="section-label" style={{ marginTop: 0 }}>
+              Connexion Notion
+            </p>
             <p className="hint" style={{ marginTop: 0 }}>
               Envoie ton jeton Notion à Fuel 51, pour ne pas le retaper. Fuel te demandera de confirmer. Ta clé Claude, elle, ne quitte jamais ce téléphone.
             </p>
@@ -154,9 +155,11 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
         </>
       )}
 
-      <p className="section-label">Sauvegarde</p>
+      <p className="section-label">Données</p>
       <BackupPanel />
 
+      <p className="section-label">Avancé</p>
+      {Capacitor.isNativePlatform() && <ReminderPanel />}
       <p className="section-label">Journal d’erreurs</p>
       <ErrorLog />
     </div>
